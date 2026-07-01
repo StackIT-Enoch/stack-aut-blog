@@ -12,9 +12,26 @@ pipeline {
 
     stages {
 
+        script {
+            if (params.ACTION.toUpperCase() == 'apply') {
+                action = "DEPLOYING"
+            } else if (params.ACTION.toUpperCase() == 'destroy') {
+                action = "TEARING DOWN"
+            } else {
+                action = "TINKERING..."
+            }
+        }
+
         stage('Terraform Init') {
             steps {
-                slackSend (color: '#FFFF00', message: "STARTING BLOG ${params.ACTION.toUpperCase()}: Job '${env.JOB_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
+                slackSend (
+                    color: '#FFFF00', 
+                    message: """
+                    --${action}--
+                    Job: ${env.JOB_NAME} [${env.BUILD_NUMBER}]
+                    Build: (${env.BUILD_URL})
+                    """
+                )
                 sh '''
                 cd stack-aut-Blog
                 terraform init -upgrade
@@ -32,31 +49,47 @@ pipeline {
         }
 
         stage('Terraform Apply') {
-            when {
-                expression { params.ACTION == 'apply' }
-            }
+            when { expression { params.ACTION == 'apply' } }
             steps {
                 sh '''
                 cd stack-aut-Blog
                 terraform apply -auto-approve tfplan
+                terraform output -raw instance_ips
                 '''
-                script {
-                    def blogUrl = sh(script: 'terraform output -raw blog_url', returnStdout: true).trim()
-                    slackSend (color: '#36a64f', message: "BLOG DEPLOYMENT COMPLETE: Job '${env.JOB_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})\nBlog URL: ${blogUrl}")
+                script { 
+                    def blogUrl = sh(script: 'cd stack-aut-Blog && terraform output -raw blog_url', returnStdout: true).trim()
+                    echo "Blog url: ${blogUrl}"
+
+                    slackSend (
+                        color: '#36a64f', 
+                        message: """
+                    --DEPLOYMENT COMPLETE--
+                    Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+                    Build: (${env.BUILD_URL})
+                    
+                    Blog URL: 
+                     ${blogUrl}
+                    """
+                    )
                 }
             }
         }
 
         stage('Terraform Destroy') {
-            when {
-                expression { params.ACTION == 'destroy' }
-            }
+            when { expression { params.ACTION == 'destroy' } }
             steps {
                 sh '''
                 cd stack-aut-Blog
-                terraform apply -auto-approve tfplan
+                terraform destroy -auto-approve
                 '''
-                slackSend (color: '#FF0000', message: "BLOG DESTROYED: Job '${env.JOB_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
+                slackSend (
+                    color: '#FF0000', 
+                    message: """
+                --BLOG DESTROYED-- 
+                Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+                Build: (${env.BUILD_URL})
+                """
+                )
             }
         }
     }

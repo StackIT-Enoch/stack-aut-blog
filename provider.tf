@@ -16,9 +16,9 @@ provider "aws" {
 }
 
 provider "aws" {
-  alias   = "domain_account"
-  region  = var.AWS_REGION
-  # profile = "stackprog-dev"
+  alias  = "domain_account"
+  region = var.AWS_REGION
+  # profile = "stackprog-mgmt"
 
   assume_role {
     role_arn = "arn:aws:iam::003107248647:role/Engineer"

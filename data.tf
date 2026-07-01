@@ -27,6 +27,15 @@ data "aws_ssm_parameter" "instanceProfile" {
   name = "/stack/instanceProfile"
 }
 
+data "aws_instances" "asg_nodes" {
+  instance_state_names = ["running"]
+
+  filter {
+    name   = "tag:aws:autoscaling:groupName"
+    values = [aws_autoscaling_group.tf-asg.name]
+  }
+}
+
 data "aws_ssm_parameter" "al2023_ami" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
