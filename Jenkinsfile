@@ -13,9 +13,8 @@ pipeline {
     stages {
 
         stage('Terraform Init') {
-            when {
-                changeset "stack-aut-Blog/**"
-            }
+            when { branch 'STC15-1695_BLOG_CICD_Pipeline_Jenkins_TF' }
+
             steps {
                 slackSend (color: '#FFFF00', message: "STARTING BLOG ${params.ACTION.toUpperCase()}: Job '${env.JOB_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
                 sh '''
@@ -37,7 +36,7 @@ pipeline {
         stage('Terraform Apply') {
             when {
                 allOf {
-                    changeset "stack-aut-Blog/**"
+                    branch 'STC15-1695_BLOG_CICD_Pipeline_Jenkins_TF'
                     expression { params.ACTION == 'apply' }
                 }
             }
@@ -55,7 +54,7 @@ pipeline {
         stage('Terraform Destroy') {
             when {
                 allOf {
-                    changeset "stack-aut-Blog/**"
+                    branch 'STC15-1695_BLOG_CICD_Pipeline_Jenkins_TF'
                     expression { params.ACTION == 'destroy' }
                 }
             }
