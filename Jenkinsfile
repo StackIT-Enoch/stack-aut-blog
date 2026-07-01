@@ -6,7 +6,7 @@ pipeline {
     }
 
     environment {
-        PATH = "${PATH}:${getTerraformPath()}"
+        PATH = "${getTerraformPath()}:${PATH}"
         VERSION = "1.0.${BUILD_NUMBER}"
     }
 
