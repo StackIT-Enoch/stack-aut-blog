@@ -63,6 +63,6 @@ pipeline {
 }
 
 def getTerraformPath() {
-    def tfHome = tool name: 'terraform-14', type: 'terraform'
+    def tfHome = tool name: 'terraform-1.10', type: 'terraform'
     return tfHome
 }
