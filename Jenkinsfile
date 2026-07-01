@@ -16,6 +16,7 @@ pipeline {
             steps {
                 slackSend (color: '#FFFF00', message: "STARTING BLOG ${params.ACTION.toUpperCase()}: Job '${env.JOB_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
                 sh '''
+                cd stack-aut-Blog
                 terraform init -upgrade
                 '''
             }
@@ -24,6 +25,7 @@ pipeline {
         stage('Terraform Plan') {
             steps {
                 sh """
+                cd stack-aut-Blog
                 terraform plan -out=tfplan -input=false ${params.ACTION == 'destroy' ? '-destroy' : ''}
                 """
             }
@@ -35,6 +37,7 @@ pipeline {
             }
             steps {
                 sh '''
+                cd stack-aut-Blog
                 terraform apply -auto-approve tfplan
                 '''
                 script {
@@ -50,6 +53,7 @@ pipeline {
             }
             steps {
                 sh '''
+                cd stack-aut-Blog
                 terraform apply -auto-approve tfplan
                 '''
                 slackSend (color: '#FF0000', message: "BLOG DESTROYED: Job '${env.JOB_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
