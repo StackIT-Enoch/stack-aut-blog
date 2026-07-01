@@ -18,9 +18,9 @@ pipeline {
             steps {
                 
                 script {
-                    if (params.ACTION.toUpperCase() == 'apply') {
+                    if (params.ACTION == 'apply') {
                         action = "DEPLOYING"
-                    } else if (params.ACTION.toUpperCase() == 'destroy') {
+                    } else if (params.ACTION == 'destroy') {
                         action = "TEARING DOWN"
                     } else {
                         action = "TINKERING..."
@@ -35,9 +35,9 @@ pipeline {
                     color: '#FFFF00', 
                     message: """
                     --${action}--
-                    Job: ${env.JOB_NAME} [${env.BUILD_NUMBER}]
-                    Build: (${env.BUILD_URL})
-                    """
+                Job: ${env.JOB_NAME} [${env.BUILD_NUMBER}]
+                Build: (${env.BUILD_URL})
+                """
                 )
                 sh '''
                 cd stack-aut-Blog
@@ -61,18 +61,15 @@ pipeline {
                 sh '''
                 cd stack-aut-Blog
                 terraform apply -auto-approve tfplan
-                terraform output -raw instance_ips
                 '''
                 script { 
                     def blogUrl = sh(script: 'cd stack-aut-Blog && terraform output -raw blog_url', returnStdout: true).trim()
-                    echo "Blog url: ${blogUrl}"
-
                     slackSend (
                         color: '#36a64f', 
                         message: """
                     --DEPLOYMENT COMPLETE--
-                    Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
-                    Build: (${env.BUILD_URL})
+                Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+                Build: (${env.BUILD_URL})
                     
                     Blog URL: 
                      ${blogUrl}
@@ -93,8 +90,8 @@ pipeline {
                     color: '#FF0000', 
                     message: """
                 --BLOG DESTROYED-- 
-                Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
-                Build: (${env.BUILD_URL})
+            Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+            Build: (${env.BUILD_URL})
                 """
                 )
             }
