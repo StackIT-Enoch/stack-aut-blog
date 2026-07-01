@@ -1,3 +1,5 @@
+def action
+
 pipeline {
     agent any
 
@@ -12,13 +14,18 @@ pipeline {
 
     stages {
 
-        script {
-            if (params.ACTION.toUpperCase() == 'apply') {
-                action = "DEPLOYING"
-            } else if (params.ACTION.toUpperCase() == 'destroy') {
-                action = "TEARING DOWN"
-            } else {
-                action = "TINKERING..."
+        stage('Determine action') {
+            steps {
+                
+                script {
+                    if (params.ACTION.toUpperCase() == 'apply') {
+                        action = "DEPLOYING"
+                    } else if (params.ACTION.toUpperCase() == 'destroy') {
+                        action = "TEARING DOWN"
+                    } else {
+                        action = "TINKERING..."
+                    }
+                }
             }
         }
 
