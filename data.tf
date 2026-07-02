@@ -36,17 +36,17 @@ data "aws_instances" "asg_nodes" {
   }
 }
 
-data "aws_ssm_parameter" "al2023_ami" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
-}
-
-## Not using as AMZN Linux2 is not supported for this stack. Using AL2023 instead.
-# data "aws_ami" "stack" {
-#   owners     = [var.ami_owner_account_id]
-#   name_regex = "^"
-
-#   filter {
-#     name   = "name"
-#     values = ["ami-stack-5"]
-#   }
+# data "aws_ssm_parameter" "al2023_ami" {
+#   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 # }
+
+# Not using as AMZN Linux2 is not supported for this stack. Using AL2023 instead.
+data "aws_ami" "stack" {
+  owners     = [var.ami_owner_account_id]
+  most_recent = true
+
+  filter {
+    name   = "name"
+    values = ["ami-stack-*"]
+  }
+}
