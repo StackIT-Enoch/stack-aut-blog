@@ -20,9 +20,6 @@ echo "=== Starting script at ${script_start} ==="
 # EFS CREATION AND MOUNTING
 echo "[$(date '+%H:%M:%S')] Creating and mounting EFS..."
 
-dnf update -y
-dnf install -y nfs-utils
-
 FILE_SYSTEM_ID="${file_system_id}"
 TOKEN=$(curl --request PUT "http://169.254.169.254/latest/api/token" --header "X-aws-ec2-metadata-token-ttl-seconds: 3600")
 REGION=$(curl -s http://169.254.169.254/latest/meta-data/placement/region --header "X-aws-ec2-metadata-token: $TOKEN")
@@ -168,20 +165,11 @@ echo "[$(date '+%H:%M:%S')] EFS created and mounted on ${MOUNT_POINT} at ${FILE_
     # fi
 
 
-# Install required packages
-echo "[$(date '+%H:%M:%S')] Installing required packages (php, mariadb, httpd, git)..."
 
-dnf install -y httpd wget php-fpm php-mysqli php-json php php-devel \
-                php-mbstring php-xml php-gd mariadb105-server git
 
-echo "[$(date '+%H:%M:%S')] All packages installed"
 
 # Start all services
-echo "[$(date '+%H:%M:%S')] Starting services (httpd, mariadb, php)..."
 
-systemctl start httpd
-systemctl start mariadb
-systemctl start php-fpm
 
 cd ${MOUNT_POINT} || exit
 
@@ -251,27 +239,6 @@ RewriteRule . /index.php [L]
 EOF
 sudo chown apache:apache /var/www/html/.htaccess
 
-# Allow html override
-sed -i 's/AllowOverride None/AllowOverride All/g' /etc/httpd/conf/httpd.conf
-
-# Modify and Grant permissions
-echo "[$(date '+%H:%M:%S')] Modifying permissions for /var/www..."
-
-usermod -a -G apache ec2-user
-chown -R ec2-user:apache /var/www
-chmod 2775 /var/www && find /var/www -type d -exec chmod 2775 {} +
-find /var/www -type f -exec chmod 0664 {} +
-
-echo "[$(date '+%H:%M:%S')] All permissions updated."
-
-# Restart services, and start on boot
-echo "[$(date '+%H:%M:%S')] Restarting and enabling services (httpd, mariadb, php)..."
-
-systemctl restart httpd
-systemctl restart php-fpm
-systemctl restart mariadb
-systemctl enable httpd && systemctl enable mariadb && systemctl enable php-fpm
-
 export MYSQL_PWD="${DB_PASS}"
 
 siteurl_check=$(mysql -h "${DB_HOST}" -P 3306 \
@@ -329,8 +296,6 @@ wp user list --field=login --allow-root | grep -q "^bob$" || \
     wp user create bob bob@blah.com --role=contributor --user_pass="Bob12345!" --allow-root
 
 systemctl restart httpd
-systemctl restart php-fpm
-systemctl restart mariadb
 
 script_end=$(date '+%H:%M:%S')
 echo "=== Ending script at ${script_end} ==="
