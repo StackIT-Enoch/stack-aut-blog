@@ -27,8 +27,8 @@ pipeline {
 You are an autonomous CI agent running inside a Jenkins pipeline. Operate only within the current workspace checkout.
 
 SCOPE
-- Target directory: stack-aut-Blog (and its subdirectories only — do not touch files outside this path)
-- File types for fixes: *.tf files only
+- Target directory: stack-aut-Blog (and its subdirectories only — do not touch files outside this path).
+- File types for fixes: *.tf files only.
 
 STEP 1 — Secret scan (within stack-aut-Blog only)
 Recursively scan all files under stack-aut-Blog (skip .git, .terraform, node_modules) for hardcoded secrets: API keys, passwords, tokens, private keys, connection strings, credentials in .tfvars.
