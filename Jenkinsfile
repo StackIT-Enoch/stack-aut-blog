@@ -107,9 +107,10 @@ Build: (${env.BUILD_URL})
                     slackSend (
                         color: '#36a64f', 
                         message: """
-                    --DEPLOYMENT COMPLETE--
-                Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
-                Build: (${env.BUILD_URL})
+    --DEPLOYMENT COMPLETE--
+Runner: ${runner}
+Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+Build: (${env.BUILD_URL})
                     
                     Blog URL: 
                      ${blogUrl}

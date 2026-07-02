@@ -191,7 +191,6 @@ else
 fi
 
 # Create and edit wp-config
-RUN=$(curl -s https://api.wordpress.org/secret-key/1.1/salt/)
 if [[ -f "${MOUNT_POINT}/wp-config.php" ]]; then
     echo "[$(date '+%H:%M:%S')] Config file already has necessary info and secrets"
     echo "[$(date '+%H:%M:%S')] Checking for accuracy..."
@@ -201,14 +200,6 @@ if [[ -f "${MOUNT_POINT}/wp-config.php" ]]; then
     sed -i "s/define( 'DB_PASSWORD', .*/define( 'DB_PASSWORD', '${DB_PASS}' );/" ${MOUNT_POINT}/wp-config.php
     sed -i "s/define( 'DB_HOST', .*/define( 'DB_HOST', '${DB_HOST}' );/" ${MOUNT_POINT}/wp-config.php
 
-    if grep -q "put your unique phrase here" ${MOUNT_POINT}/wp-config.php; then
-        echo "[$(date '+%H:%M:%S')] Salts in wp-config.php are still placeholders. Updating..."
-        sed -i '/put your unique phrase here/d' "${MOUNT_POINT}/wp-config.php"
-        SALT_LINE=$(grep -n "secret-key/1.1/salt/" ${MOUNT_POINT}/wp-config.php | head -1 | cut -d: -f1)
-        [ -n "${SALT_LINE}" ] && sed -i "${SALT_LINE}r /dev/stdin" ${MOUNT_POINT}/wp-config.php <<< "$RUN"
-    else
-        echo "[$(date '+%H:%M:%S')] Salts in wp-config.php already updated. Skipping..."
-    fi
 else
     echo "[$(date '+%H:%M:%S')] Creating and editing wp-config..."
 
@@ -217,10 +208,6 @@ else
     sed -i "s/username_here/${DB_USER}/g" "${MOUNT_POINT}/wp-config.php"
     sed -i "s/password_here/${DB_PASS}/g" "${MOUNT_POINT}/wp-config.php"
     sed -i "s/localhost/${DB_HOST}/g" "${MOUNT_POINT}/wp-config.php"
-
-    sed -i '/put your unique phrase here/d' "${MOUNT_POINT}/wp-config.php"
-    SALT_LINE=$(grep -n "secret-key/1.1/salt/" "${MOUNT_POINT}/wp-config.php" | head -1 | cut -d: -f1)
-    [ -n "${SALT_LINE}" ] && sed -i "${SALT_LINE}r /dev/stdin" "${MOUNT_POINT}/wp-config.php" <<< "$RUN"
 
     echo "[$(date '+%H:%M:%S')] All fields updated/populated"
 fi
