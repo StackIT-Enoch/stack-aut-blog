@@ -190,6 +190,12 @@ else
     fi
 fi
 
+echo "[$(date '+%H:%M:%S')] Ensuring DB user uses mysql_native_password auth..."
+mysql -h "${DB_HOST}" -P 3306 -u "${DB_USER}" -p"${DB_PASS}" -e \
+  "ALTER USER '${DB_USER}'@'%' IDENTIFIED WITH mysql_native_password BY '${DB_PASS}'; FLUSH PRIVILEGES;" \
+  && echo "[$(date '+%H:%M:%S')] Auth plugin updated successfully" \
+  || echo "[$(date '+%H:%M:%S')] WARNING: Failed to update auth plugin, continuing"
+
 # Create and edit wp-config
 if [[ -f "${MOUNT_POINT}/wp-config.php" ]]; then
     echo "[$(date '+%H:%M:%S')] Config file already has necessary info and secrets"
