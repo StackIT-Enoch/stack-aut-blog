@@ -113,7 +113,7 @@ resource "aws_autoscaling_group" "tf-asg" {
 
   launch_template {
     id      = aws_launch_template.tf-lt.id
-    version = "$Latest"
+    version = aws_launch_template.tf-lt.latest_version
   }
 
   tag {
