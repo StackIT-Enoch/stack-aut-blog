@@ -284,9 +284,9 @@ wp plugin install wp-force-login --activate --allow-root
 
 
 wp user list --field=login --allow-root | grep -q "^mike$" || \
-    wp user create mike michael.ojejinmi@stackitsolutions.com --role=contributor --user_pass="Mike12345!" --allow-root
-wp user list --field=login --allow-root | grep -q "^bob$" || \
-    wp user create bob bob@blah.com --role=contributor --user_pass="Bob12345!" --allow-root
+    wp user create mike michael.ojejinmi@stackitsolutions.com --role=contributor --send-email --allow-root
+wp user list --field=login --allow-root | grep -q "^enoch$" || \
+    wp user create enoch awsenoch@gmail.com --role=contributor --send-email --allow-root
 
 systemctl restart httpd
 
