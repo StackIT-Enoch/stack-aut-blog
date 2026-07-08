@@ -37,7 +37,7 @@ pipeline {
         stage('AI Source Code Audit') {
             when { expression { params.ACTION == 'apply' } }
             steps {
-                slackSend (color: '#FFFF00', message: "runner: ${runner}, STARTING AI Code Audit ${action}: Job '${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
+                slackSend (color: '#FFFF00', message: "runner: ${runner}, STARTING AI Code Audit: Job '${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
                 withCredentials([
                     string(credentialsId: 'Claude_API', variable: 'ANTHROPIC_API_KEY'),
                     string(credentialsId: 'GITHUB_TOKEN', variable: 'GH_TOKEN')
@@ -77,7 +77,7 @@ pipeline {
                     message: """
                     --${action}--
 Runner: ${runner}
-Job: ${env.JOB_NAME} [${env.BUILD_NUMBER}]
+Job: ${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]
 Build: (${env.BUILD_URL})
 """
                 )
@@ -108,7 +108,7 @@ Build: (${env.BUILD_URL})
                         message: """
     --DEPLOYMENT COMPLETE--
 Runner: ${runner}
-Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+Job: '${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]' 
 Build: (${env.BUILD_URL})
                     
                     Blog URL: 
@@ -130,7 +130,7 @@ Build: (${env.BUILD_URL})
                     message: """
                 --BLOG DESTROYED-- 
 Runner: ${runner}
-Job: '${env.JOB_NAME} [${env.BUILD_NUMBER}]' 
+Job: '${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]' 
 Build: (${env.BUILD_URL})
     """
                 )
