@@ -17,6 +17,7 @@ pipeline {
     stages {
 
         stage('Checkout and load prompt') {
+            when { expression { params.ACTION == 'apply' } }
             steps {
                 script {
                     def promptFile = 'CLIXX-AMI-BUILD/stackterraform/images/ai-source-audit-prompt.txt'
@@ -33,6 +34,7 @@ pipeline {
         }
 
         stage('AI Source Code Audit') {
+            when { expression { params.ACTION == 'apply' } }
             steps {
                 slackSend (color: '#FFFF00', message: "runner: ${runner}, STARTING AI Code Audit ${action}: Job '${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
                 withCredentials([
