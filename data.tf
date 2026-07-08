@@ -42,7 +42,7 @@ data "aws_instances" "asg_nodes" {
 
 # Not using as AMZN Linux2 is not supported for this stack. Using AL2023 instead.
 data "aws_ami" "stack" {
-  owners     = [var.ami_owner_account_id]
+  owners      = [var.ami_owner_account_id]
   most_recent = true
 
   filter {
