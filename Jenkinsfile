@@ -20,13 +20,14 @@ pipeline {
             when { expression { params.ACTION == 'apply' } }
             steps {
                 script {
-                    def promptFile = 'CLIXX-AMI-BUILD/stackterraform/images/ai-source-audit-prompt.txt'
+                    def promptFile = 'ai-source-audit-prompt.txt'
 
                     if (fileExists(promptFile)) {
                         claudePrompt = readFile(file: promptFile, encoding: 'UTF-8').trim()
                         echo "Successfully loaded AI prompt file as string"
                     } else {
-                        error "Required prompt file: '${promptFile}' was not found in the workspace"
+                        echo "Required prompt file: '${promptFile}' was not found in the workspace"
+                        sh 'exit 1'
                     }
 
                 }
