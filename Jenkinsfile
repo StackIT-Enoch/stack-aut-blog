@@ -1,5 +1,6 @@
 def action
 def runner = "ENOCH"
+def claudePrompt = ""
 
 pipeline {
     agent any
@@ -15,46 +16,41 @@ pipeline {
 
     stages {
 
-        stage('AI Source Code Audit') {
-            when { expression { params.ACTION == 'apply' } }
+        stage('Checkout and load prompt') {
             steps {
-                withCredentials([string(credentialsId: 'Claude_API', variable: 'ANTHROPIC_API_KEY')]) {
+                script {
+                    def promptFile = 'CLIXX-AMI-BUILD/stackterraform/images/ai-source-audit-prompt.txt'
+
+                    if (fileExists(promptFile)) {
+                        claudePrompt = readFile(file: promptFile, encoding: 'UTF-8').trim()
+                        echo "Successfully loaded AI prompt file as string"
+                    } else {
+                        error "Required prompt file: '${promptFile}' was not found in the workspace"
+                    }
+
+                }
+            }
+        }
+
+        stage('AI Source Code Audit') {
+            steps {
+                slackSend (color: '#FFFF00', message: "runner: ${runner}, STARTING AI Code Audit ${action}: Job '${env.JOB_BASE_NAME} [${env.BUILD_NUMBER}]' (${env.BUILD_URL})")
+                withCredentials([
+                    string(credentialsId: 'Claude_API', variable: 'ANTHROPIC_API_KEY'),
+                    string(credentialsId: 'GITHUB_TOKEN', variable: 'GH_TOKEN')
+                ]) {
                     aiAgent(
                         agent: claudeCode(),
                         model: 'claude-sonnet-5', 
-                        // prompt: 'Scan the project files in the workspace, check for hardcoded secrets, and fix any minor syntax errors in all .tf files in stack-aut-Blog',
-                        prompt: '''
-You are an autonomous CI agent running inside a Jenkins pipeline. Operate only within the current workspace checkout.
-
-SCOPE
-- Target directory: current workspace.
-- File types for fixes: *.tf files only.
-
-STEP 1 — Secret scan
-Recursively scan all files (skip .git, .terraform, node_modules) for hardcoded secrets: API keys, passwords, tokens, private keys, connection strings, credentials in .tfvars.
-- Never print secret values in logs or output — reference only as file:line.
-- If any secrets are found: report them and STOP. Do not proceed to Step 2.
-
-STEP 2 — Syntax fixes
-Fix ONLY minor syntax errors: missing braces/brackets, trailing commas, bad indentation/formatting, invalid HCL structure. Do NOT change resource arguments, variable values, resource names, or any infra-affecting logic.
-Run `terraform fmt` and `terraform validate` after fixing. If validate fails on a file, revert your changes to that file and report it as unfixed rather than leaving a broken file.
-
-OUTPUT (return exactly this structure, nothing else after it)
-scanned_path: 
-secrets_found: true|false
-secret_locations: [file:line, ...]   # only if secrets_found=true, redacted
-files_fixed: [...]
-files_unfixed: [...]   # validate failed, reverted
-status: success|blocked_secrets|partial
-''',
+                        // prompt: 'Scan the project files in the workspace, check for hardcoded secrets, and fix any minor syntax errors in main.tf',
+                        prompt: claudePrompt,               
                         yoloMode: true,
-                        requireApprovals: false
+                        requireApprovals: false,
                         // apiCredentialsId: '${}'
                     )
                 }
             }
         }
-
 
         stage('Determine action') {
             steps {
@@ -127,7 +123,7 @@ Build: (${env.BUILD_URL})
                 terraform destroy -auto-approve
                 '''
                 slackSend (
-                    color: '#FF0000', 
+                    color: 'good', 
                     message: """
                 --BLOG DESTROYED-- 
 Runner: ${runner}
@@ -136,6 +132,23 @@ Build: (${env.BUILD_URL})
     """
                 )
             }
+        }
+    }
+
+    post {
+        failure {
+            slackSend(
+                channel: '#stackjenkins',
+                color: 'danger',
+                message: "FAILED: ${env.JOB_BASE_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})"
+            )
+        }
+        success {
+            slackSend(
+                channel: '#stackjenkins',
+                color: 'good',
+                message: "SUCCESS: ${env.JOB_BASE_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})"
+            )
         }
     }
 }
