@@ -268,16 +268,6 @@ EOF
     cat /var/log/lamp_db_update.log
 fi
 
-# Install WP CLI
-if ! wp --version >/dev/null; then
-    echo "[$(date '+%H:%M:%S')] WP CLI not found. Installing..."
-    curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-    chmod +x wp-cli.phar
-    mv wp-cli.phar /usr/local/bin/wp
-else
-    echo "[$(date '+%H:%M:%S')] WP CLI already installed. Skipping..."
-fi
-
 # Force users to login before seeing blog
 cd ${MOUNT_POINT} || exit
 wp plugin install wp-force-login --activate --allow-root
