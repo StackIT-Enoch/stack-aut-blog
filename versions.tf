@@ -3,7 +3,7 @@ terraform {
 
   backend "s3" {
     bucket  = "enoch-tf-state-bucket"
-    key     = "stack-Blog/terraform.tfstate"
+    key     = "stack-aut-blog/terraform.tfstate"
     region  = "us-east-1"
     profile = "stackprog-dev"
     #role_arn = "arn:aws:iam::524558748095:role/Engineer"

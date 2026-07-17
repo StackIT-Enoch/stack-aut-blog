@@ -10,12 +10,39 @@ local_env () {
     DB_NAME="${database_name}"
     DB_USER="${database_user}"
     DB_PASS="${database_pass}"
-    LB_DNS="${lb_dns_name}"
+    SITE_ADDR="https://blog.stack-enoch.com"
 }
 local_env
 
 script_start=$(date '+%H:%M:%S')
 echo "=== Starting script at ${script_start} ==="
+
+if [ ! -f /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl ]; then
+    echo "[$(date '+%H:%M:%S')] CloudWatch agent not found, installing..."
+    dnf install -y amazon-cloudwatch-agent
+fi
+
+view_log() {
+    tail -n 50 /opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log
+}
+
+# CLOUDWATCH CONFIG / SETUP
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+    -a fetch-config \
+    -m ec2 \
+    -c ssm:AmazonCloudWatch-linux \
+    -s
+
+systemctl enable amazon-cloudwatch-agent
+
+if systemctl is-active --quiet amazon-cloudwatch-agent; then
+    echo "[$(date '+%H:%M:%S')] CWAgent is running"
+elif view_log | grep "everything is ready"; then
+    echo "Everything is ready. CWAgent is running"
+else
+    echo "[$(date '+%H:%M:%S')] CWAgent failed to start"
+    view_log
+fi
 
 # EFS CREATION AND MOUNTING
 echo "[$(date '+%H:%M:%S')] Creating and mounting EFS..."
@@ -218,6 +245,14 @@ else
     echo "[$(date '+%H:%M:%S')] All fields updated/populated"
 fi
 
+if ! grep -q "HTTP_X_FORWARDED_PROTO" "${MOUNT_POINT}/wp-config.php"; then
+    sed -i "/^\/\* That's all, stop editing/i \\
+if (isset(\$_SERVER['HTTP_X_FORWARDED_PROTO']) \&\& \$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {\\
+\$_SERVER['HTTPS'] = 'on';\\
+}\\
+" "${MOUNT_POINT}/wp-config.php"
+fi
+
 sudo tee /var/www/html/.htaccess > /dev/null <<'EOF'
 # BEGIN WordPress
 <IfModule mod_rewrite.c>
@@ -245,24 +280,24 @@ home_check=$(mysql -h "${DB_HOST}" -P 3306 \
 )
 
 [[ ${home_check} == "${siteurl_check}" ]] && echo "DNS info in database: ${home_check}"
-echo "Load balancer DNS: ${LB_DNS}"
-if [[ ${home_check} == "http://${LB_DNS}" && ${siteurl_check} == "http://${LB_DNS}" ]]; then
+echo "Site address: ${SITE_ADDR}"
+if [[ ${home_check} == "${SITE_ADDR}" && ${siteurl_check} == "${SITE_ADDR}" ]]; then
     echo "[$(date '+%H:%M:%S')] DNS info is correct in ${DB_HOST}. Skipping..."
 else
-    echo "[$(date '+%H:%M:%S')] DNS info in ${DB_NAME} and load balancer DNS do not match"
+    echo "[$(date '+%H:%M:%S')] DNS info in ${DB_NAME} and site address do not match"
     echo "[$(date '+%H:%M:%S')] Updating..."
-                                                                    # Write update 
+                                                                    # Write update
     mysql -h "$DB_HOST" -P 3306 -u "$DB_USER" -p"${MYSQL_PWD}" << EOF >> /var/log/lamp_db_update.log
 use ${DB_NAME};
-UPDATE wp_options SET option_value = 'http://${LB_DNS}' WHERE option_name = 'siteurl';
-UPDATE wp_options SET option_value = 'http://${LB_DNS}' WHERE option_name = 'home';
+UPDATE wp_options SET option_value = '${SITE_ADDR}' WHERE option_name = 'siteurl';
+UPDATE wp_options SET option_value = '${SITE_ADDR}' WHERE option_name = 'home';
 SELECT option_value FROM wp_options WHERE option_name in ('siteurl','home');
 EOF
 
     sed -i '/define.*WP_SITEURL/d' "${MOUNT_POINT}/wp-config.php"
     sed -i '/define.*WP_HOME/d' "${MOUNT_POINT}/wp-config.php"
-    sed -i "/That's all, stop editing/i define('WP_SITEURL','http://${LB_DNS}');" "${MOUNT_POINT}/wp-config.php"
-    sed -i "/That's all, stop editing/i define('WP_HOME','http://${LB_DNS}');" "${MOUNT_POINT}/wp-config.php"
+    sed -i "/That's all, stop editing/i define('WP_SITEURL','${SITE_ADDR}');" "${MOUNT_POINT}/wp-config.php"
+    sed -i "/That's all, stop editing/i define('WP_HOME','${SITE_ADDR}');" "${MOUNT_POINT}/wp-config.php"
 
     echo "[$(date '+%H:%M:%S')] All fields updated."
     cat /var/log/lamp_db_update.log
@@ -273,10 +308,10 @@ cd ${MOUNT_POINT} || exit
 wp plugin install wp-force-login --activate --allow-root
 
 
-wp user list --field=login --allow-root | grep -q "^mike$" || \
-    wp user create mike michael.ojejinmi@stackitsolutions.com --role=contributor --send-email --allow-root
-wp user list --field=login --allow-root | grep -q "^enoch$" || \
-    wp user create enoch awsenoch@gmail.com --role=contributor --send-email --allow-root
+# wp user list --field=login --allow-root | grep -q "^mike$" || \
+#     wp user create bob bob@email.com --role=contributor --allow-root
+# wp user list --field=login --allow-root | grep -q "^enoch$" || \
+#     wp user create enoch awsenoch@gmail.com --role=contributor --allow-root
 
 systemctl restart httpd
 

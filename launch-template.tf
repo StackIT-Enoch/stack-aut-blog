@@ -2,7 +2,7 @@ resource "aws_launch_template" "tf-lt" {
   name_prefix   = "tf-${local.RUNNER}-${local.ORGANIZATION}-lt"
   description   = "Terraform launch template for AL2023 instance"
   image_id      = data.aws_ami.stack.id
-  instance_type = "t2.micro"
+  instance_type = "t3.micro"
   key_name      = "dev-servers"
 
   # block devices
@@ -73,8 +73,8 @@ resource "aws_launch_template" "tf-lt" {
   }
 
   network_interfaces {
-    associate_public_ip_address = true
-    security_groups             = var.security_group_ids
+    associate_public_ip_address = false
+    security_groups             = [aws_security_group.blog-sg.id]
   }
 
   user_data = base64encode(<<-EOT
