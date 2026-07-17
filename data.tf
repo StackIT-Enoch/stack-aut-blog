@@ -11,6 +11,10 @@ data "aws_ssm_parameter" "username" {
   name = "/stack/blog/username"
 }
 
+data "aws_ssm_parameter" "cw-config" {
+  name = "AmazonCloudWatch-linux"
+}
+
 data "aws_ssm_parameter" "organization" {
   name = "/stack/orgname"
 }
@@ -40,7 +44,6 @@ data "aws_instances" "asg_nodes" {
 #   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 # }
 
-# Not using as AMZN Linux2 is not supported for this stack. Using AL2023 instead.
 data "aws_ami" "stack" {
   owners      = [var.ami_owner_account_id]
   most_recent = true
@@ -49,4 +52,9 @@ data "aws_ami" "stack" {
     name   = "name"
     values = ["ami-stack-*"]
   }
+}
+
+data "aws_route53_zone" "root-domain" {
+  name         = "blog.stack-enoch.com"
+  private_zone = false
 }
